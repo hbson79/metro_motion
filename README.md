@@ -21,7 +21,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_ANON_OR_PUBLISHABLE_KEY
 ```
 
-두 번째 값은 **anon key 또는 publishable key**입니다. `service_role`, `sb_secret_...`, 데이터베이스 비밀번호는 절대 이 변수에 넣지 마세요. 공개 키의 안전성은 RLS 정책에 의존합니다. `.env.local`은 Git에서 제외됩니다. 이 앱은 서버 비밀 키를 필요로 하지 않습니다.
+두 번째 값은 **anon key 또는 publishable key**입니다. `service_role`, `sb_secret_...`, 데이터베이스 비밀번호는 절대 이 변수에 넣지 마세요. 공개 키의 안전성은 RLS 정책에 의존합니다. `.env.local`은 Git에서 제외됩니다. 서버 비밀 키는 `/request` 영상 제작 요청 기능의 서버 라우트에서만 사용합니다(아래 '영상 제작 요청' 참고).
 
 ## Supabase 정확한 초기 설정
 
@@ -110,6 +110,15 @@ where user_id = (select id from auth.users where lower(email)=lower('admin@your-
 - `004`는 `public.slides`, 해당 RLS/grants/카테고리 FK와 `metro-slides` 비공개 버킷(20MiB, `text/html`) 및 이 버킷만 대상으로 하는 Storage 정책을 추가합니다. 기존 영상·문서·파일·Auth·관리자 멤버십은 변경하지 않습니다. 이 작업에서 운영 마이그레이션이나 배포는 하지 않았습니다. 되돌릴 때 등록된 슬라이드/파일 보존·이관 후 별도 역마이그레이션을 설계하고 무조건 테이블/버킷을 삭제하지 마세요.
 - Playwright 슬라이드 검증은 명시적 원격 경계 fixture를 사용합니다. 운영 로그인·DB·Storage CRUD 검증을 의미하지 않습니다.
 
+## 영상 제작 요청 (추가 마이그레이션·서버 환경 변수 필요)
+
+- `/request`(메뉴 미노출, 검색 제외)에서 제출 코드를 아는 사람이 요청자 이름(1–40자), 메모(선택, 1000자 이하), 사진 1–5장(JPG·PNG·WEBP·HEIC, 장당 10MB)을 보냅니다. 처리 봇이 `pending` 요청을 선점해 영상을 제작·공개합니다.
+- 흐름: `POST /api/requests`(`prepare`) → 서버가 제출 코드를 timing-safe 비교하고 KST 당일 생성 요청이 5건 이상이면 429 → `<request_id>/<n>.<ext>` 경로의 서명 업로드 토큰 발급 → 브라우저가 `metro-requests`에 직접 업로드 → `commit`에서 서버가 실제 객체 목록·크기·MIME을 확인한 뒤 행 생성. 검증·행 생성 실패 시 업로드 파일을 정리하고, 이미 접수된 요청의 파일은 지우지 않습니다. 업로드 실패 시 브라우저가 `abort`로 정리를 요청합니다.
+- 사진을 서버 함수로 보내지 않는 이유: Vercel Functions의 기본 요청 본문 한도가 4.5MB라 사진 여러 장을 함수로 받으면 413이 납니다. API는 32KB 이하 JSON만 받습니다.
+- 서버 전용 환경 변수: `SUPABASE_SECRET_KEY`(Supabase 새 secret key `sb_secret_...`), `REQUEST_SUBMIT_CODE`. 둘 다 `NEXT_PUBLIC_` 접두사를 붙이지 않으며 `app/api/requests/route.ts` → `lib/video-requests-server.ts`에서만 읽습니다. 레거시 `service_role` JWT 키는 2027년 초 폐기 예정이라 사용하지 않으며, `sb_secret_`로 시작하지 않는 값(레거시 JWT, 실수로 넣은 publishable key)은 거부합니다. 하나라도 없거나 형식이 맞지 않으면 페이지·API가 503 안내를 표시합니다. Supabase Dashboard → Settings → API Keys에서 이 앱 전용 secret key를 새로 만들어 Vercel에 직접 입력하세요(유출 시 해당 키만 폐기 가능). 제출 코드는 운영자가 정해 Vercel에 직접 입력하세요.
+- 코드 배포 전에 프로젝트 관리자 승인 후 `supabase/migrations/005_video_requests.sql`을 한 번 적용해야 합니다. `public.video_requests`(anon·authenticated insert/delete 불가, 관리자 select·update), `updated_at` 트리거, 비공개 `metro-requests` 버킷(10MB, image/jpeg·png·webp·heic)과 이 버킷만 대상으로 한 관리자 select·delete 정책을 추가합니다. 기존 테이블·버킷·정책은 변경하지 않습니다.
+- 한계: 같은 순간의 동시 제출은 일일 한도를 소폭 초과할 수 있습니다(카운트 후 삽입). 제출 코드 대입 시도에 대한 IP 단위 제한은 없습니다. `prepare` 후 업로드·`commit`·`abort` 없이 브라우저를 닫으면 행 없는 사진이 버킷에 남을 수 있으니 주기적으로 `video_requests.photo_paths`에 없는 객체를 정리하세요.
+
 ## 권한과 파일 수명
 
 ### 사진 업로드 (추가 마이그레이션 필요)
@@ -149,6 +158,7 @@ DB와 Storage는 하나의 원자적 트랜잭션이 아닙니다.
 | `/documents/[id]` | 접근 가능한 문서의 제목·설명·파일 정보·실제 서명 다운로드              |
 | `/slides`         | 공개 HTML 슬라이드 목록·검색·카테고리                                  |
 | `/slides/[id]`    | 샌드박스 HTML 뷰어·전체 화면, 관리자 초안 미리보기                     |
+| `/request`        | 제출 코드 기반 영상 제작 요청(사진 1–5장), 메뉴 미노출                 |
 | `/admin`          | 이메일/비밀번호 로그인, 영상/문서 업로드·수정·파일 교체·삭제·공개 전환 |
 
 영상 조작: `↑` / `↓` 이동, `Space` 재생/일시 정지, `M` 음소거. 입력 필드와 버튼의 키보드 동작을 가로채지 않습니다. 활성 영상만 재생하며 다른 영상/다른 탭은 일시 정지됩니다. 기본 음소거, 모바일 `playsInline`, 브라우저 자동재생 차단 시 실제 재생 시작 버튼, 파일 오류 시 재시도를 제공합니다. 컨트롤에는 접근 가능한 이름, 문서에는 제목/파일 정보, 상태·오류에는 live region, 화면에는 skip link·focus 스타일·reduced-motion 대응이 있습니다.
@@ -200,7 +210,7 @@ npm run build
 
 1. Vercel → Add New → Project → `hbson79/metro_motion` Import.
 2. Framework preset: **Next.js**, Root directory: 저장소 루트, Install: `npm ci`, Build: `npm run build`, Output directory: 기본값 유지.
-3. Production / Preview / Development 환경에 두 `NEXT_PUBLIC_SUPABASE_*` 값을 설정합니다. **service_role/secret 키는 설정하지 않습니다.** 지원 중인 Node LTS(22/24 등)를 선택하세요.
+3. Production / Preview / Development 환경에 두 `NEXT_PUBLIC_SUPABASE_*` 값을 설정합니다. **secret key는 `NEXT_PUBLIC_` 변수에 절대 넣지 않습니다.** 영상 제작 요청을 쓰려면 서버 전용 `SUPABASE_SECRET_KEY`(`sb_secret_...`)와 `REQUEST_SUBMIT_CODE`를 추가합니다. 레거시 `service_role` 키는 사용하지 않습니다. 지원 중인 Node LTS(22/24 등)를 선택하세요.
 4. Deploy를 실행하고 결과 URL의 홈·문서·관리자를 확인합니다.
 5. Supabase Authentication → URL Configuration → Site URL을 실제 Production origin으로 설정하고 필요한 Preview/Development origin만 Redirect URLs에 추가합니다. 비밀번호 로그인만 사용하는 앱이지만 이후 확인 메일/비밀번호 재설정을 위한 origin도 관리하세요.
 6. 사용자 정의 도메인과 HTTPS를 연결한 뒤 아래 확인 항목을 수행합니다. 데이터베이스/스토리지 백업과 공개 콘텐츠 권리 정책은 운영자가 설정해야 합니다.
