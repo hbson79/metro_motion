@@ -5,6 +5,7 @@ import { FileText, ArrowUpRight, Search, ArrowLeft, Download, Files } from 'luci
 import { type Content, filterContent, errorMessage } from '../lib/domain';
 import { getClient, listContent, listCategories, signedUrl } from '../lib/repository';
 import Setup from './Setup';
+import LineTabs from './LineTabs';
 function ImagePreview({ row }: { row: Content }) {
   const client = getClient();
   const [url, setUrl] = useState('');
@@ -119,25 +120,19 @@ export default function Documents() {
   return (
     <section className="library-page">
       <div className="page-heading">
-        <span className="eyebrow">THE RESOURCE LIBRARY</span>
+        <span className="eyebrow">CREW TRAINING LIBRARY</span>
         <h1>
-          생각을 움직이는 <em>자료.</em>
+          현장에서 바로 쓰는 <em>교육 자료.</em>
         </h1>
-        <p>새로운 작업을 위한 참고 자료와 창작의 출발점.</p>
+        <p>운행 절차, 안전 수칙, 비상 대응 매뉴얼을 한곳에서 찾고 내려받으세요.</p>
       </div>
       <div className="library-toolbar">
-        <div className="category-tabs" aria-label="문서 카테고리">
-          {categories.map((c) => (
-            <button
-              key={c}
-              aria-pressed={c === category}
-              className={c === category ? 'active' : ''}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        <LineTabs
+          label="문서 카테고리"
+          items={categories}
+          value={category}
+          onChange={setCategory}
+        />
         <label className="search-box">
           <Search size={17} />
           <span className="sr-only">문서 검색</span>

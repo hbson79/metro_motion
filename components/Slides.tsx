@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, Maximize, Presentation, Search } from 'lucide-
 import { type Content, errorMessage, filterContent, LIMITS } from '../lib/domain';
 import { getClient, listContent, listCategories, signedUrl } from '../lib/repository';
 import Setup from './Setup';
+import LineTabs from './LineTabs';
 
 export default function Slides() {
   const client = getClient();
@@ -44,23 +45,17 @@ export default function Slides() {
       <div className="page-heading">
         <span className="eyebrow">THE SLIDE GALLERY</span>
         <h1>
-          아이디어를 펼치는 <em>슬라이드.</em>
+          교육용 <em>HTML 슬라이드.</em>
         </h1>
-        <p>HTML 프레젠테이션을 열고, 새로운 관점을 발견하세요.</p>
+        <p>교육 발표 자료를 열어 단계별로 넘겨 보세요.</p>
       </div>
       <div className="library-toolbar">
-        <div className="category-tabs" aria-label="슬라이드 카테고리">
-          {['전체', ...categories].map((c) => (
-            <button
-              key={c}
-              aria-pressed={c === category}
-              className={c === category ? 'active' : ''}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        <LineTabs
+          label="슬라이드 카테고리"
+          items={['전체', ...categories]}
+          value={category}
+          onChange={setCategory}
+        />
         <label className="search-box">
           <Search size={17} />
           <span className="sr-only">슬라이드 검색</span>

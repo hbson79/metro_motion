@@ -368,26 +368,26 @@ export default function Shorts() {
       ) : (
         <div className="viewer-layout">
           <div className="feed-editorial">
-            <span className="eyebrow">THE MOTION EDIT / {String(index + 1).padStart(2, '0')}</span>
+            <span className="eyebrow">CREW TRAINING / {String(index + 1).padStart(2, '0')}</span>
             <h2>
-              일상을
+              현장의 절차를
               <br />
-              다르게
+              영상으로
               <br />
-              <em>보다.</em>
+              <em>먼저.</em>
             </h2>
             <p>
-              어제와 같은 풍경도,
+              짧은 모션 영상으로
               <br />
-              새로운 프레임 안에서는
+              운행·안전·고객 응대 절차를
               <br />
-              다른 이야기가 됩니다.
+              반복해서 익힙니다.
             </p>
             <div className="editorial-rule" />
             <span className="editorial-small">
-              LESS TIME.
+              SAFETY FIRST.
               <br />
-              MORE PERSPECTIVE.
+              LEARN IN MOTION.
             </span>
             <MoveDownRight size={40} strokeWidth={1} />
           </div>
@@ -425,7 +425,18 @@ export default function Shorts() {
               <strong>{String(index + 1).padStart(2, '0')}</strong>
               <span>/ {String(filtered.length).padStart(2, '0')}</span>
             </span>
-            <div className="rail-line" />
+            <div
+              className="rail-line"
+              aria-hidden="true"
+              style={
+                {
+                  '--progress': filtered.length > 1 ? index / (filtered.length - 1) : 0,
+                } as React.CSSProperties
+              }
+            >
+              <span className="rail-fill" />
+              <span className="rail-train" />
+            </div>
             <button
               className="round-button"
               aria-label="이전 영상"

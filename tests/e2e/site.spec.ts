@@ -251,3 +251,93 @@ test('library detail and admin never fabricate auth without environment', async 
     await expect(page.getByLabel('비밀번호', { exact: true })).toHaveCount(0);
   }
 });
+test('theme and route design: light/dark persist, train marks station, both themes accessible', async ({
+  page,
+  isMobile,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.locator('.video-scroller')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  if (isMobile) {
+    await expect(page.locator('.mobile-nav')).toHaveCSS('--station', '0');
+    await page.goto('/documents');
+    await page.locator('.topbar').getByRole('button', { name: '다크' }).click();
+  } else {
+    await expect(page.locator('.sidebar .route')).toHaveCSS('--station', '0');
+    await expect(page.locator('.feed-rail .rail-train')).toBeVisible();
+    await page.locator('.sidebar').getByRole('button', { name: '다크' }).click();
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 18, 22)');
+  for (const theme of ['dark', 'light'] as const) {
+    for (const route of ['/', '/documents']) {
+      await page.goto(route);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      if (route === '/') {
+        await expect(page.locator('.video-scroller')).toBeVisible();
+        // The player stays dark, so caption text must stay light in both themes.
+        await expect(page.locator('.is-active .video-caption h2')).toHaveCSS(
+          'color',
+          'rgb(243, 245, 247)',
+        );
+      }
+      const axe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(axe.violations, `${theme} ${route}`).toEqual([]);
+      if (route === '/documents') {
+        // On page load the category train is placed at once (no slide-in from off screen).
+        const tabs = page.getByLabel('문서 카테고리');
+        await expect(tabs).toHaveAttribute('data-ready', 'true');
+        const placed = await tabs.evaluate((n) => {
+          const train = n.querySelector('.line-train')!;
+          const active = n.querySelector('button.active')!.getBoundingClientRect();
+          const t = train.getBoundingClientRect();
+          return {
+            running: train.getAnimations().length,
+            offset: Math.abs(active.x + active.width / 2 - (t.x + t.width / 2)),
+          };
+        });
+        expect(placed.running).toBe(0);
+        expect(placed.offset).toBeLessThan(2);
+      }
+      await page.screenshot({
+        path: `test-results/design-${isMobile ? 'mobile' : 'desktop'}-${theme}-${route === '/' ? 'feed' : 'documents'}.png`,
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      ).toBeTruthy();
+    }
+    if (theme === 'dark') {
+      await page.goto('/documents');
+      await page
+        .locator(isMobile ? '.topbar' : '.sidebar')
+        .getByRole('button', { name: '라이트' })
+        .click();
+    }
+  }
+  await page.goto('/documents');
+  const station = isMobile ? '.mobile-nav' : '.sidebar .route';
+  await expect(page.locator(station)).toHaveCSS('--station', '1');
+  await expect(page.locator('.topbar')).toContainText('자료 라이브러리');
+  if (!isMobile) {
+    // The category train stops at the selected station without an entry animation.
+    const tabs = page.getByLabel('문서 카테고리');
+    const at = async (name: string) => {
+      const b = (await tabs.getByRole('button', { name, exact: true }).boundingBox())!;
+      const t = (await tabs.locator('.line-train').boundingBox())!;
+      return Math.abs(b.x + b.width / 2 - (t.x + t.width / 2));
+    };
+    await expect(tabs).toHaveAttribute('data-ready', 'true');
+    expect(await at('전체')).toBeLessThan(2);
+    const second = (await tabs.getByRole('button').nth(1).textContent())!;
+    await tabs.getByRole('button', { name: second, exact: true }).click();
+    await expect.poll(() => at(second)).toBeLessThan(2);
+  }
+  await page.screenshot({
+    path: `test-results/design-${isMobile ? 'mobile' : 'desktop'}-light.png`,
+  });
+  expect(errors).toEqual([]);
+});
