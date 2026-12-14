@@ -301,6 +301,13 @@ test('theme and route design: light/dark persist, train marks station, both them
           };
         });
         expect(placed.running).toBe(0);
+        // Rails and trains use the Seoul Subway Line 2 colour in both themes.
+        const trainColor = await page.evaluate((mobile) => {
+          const el = document.querySelector(mobile ? '.mobile-train' : '.sidebar .route-train')!;
+          return getComputedStyle(el, mobile ? '::before' : null).backgroundColor;
+        }, isMobile);
+        expect(trainColor, theme).toBe('rgb(0, 168, 77)');
+        await expect(tabs.locator('.line-train')).toHaveCSS('background-color', 'rgb(0, 168, 77)');
         expect(placed.offset).toBeLessThan(2);
       }
       await page.screenshot({

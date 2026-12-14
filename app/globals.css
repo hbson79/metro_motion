@@ -16,12 +16,13 @@
   --track: #c5cbcf;
   --text: #13181c;
   --muted: #5b646b;
-  --accent: #c4470a; /* fills/train; white text on it passes AA */
-  --accent-hover: #ab3d08;
-  --accent-ink: #b2440a; /* orange text on light surfaces */
+  --line-color: #00a84d; /* Seoul Subway Line 2 green: rails, trains, stations */
+  --accent: #00843d; /* text-bearing fills; white text 4.8:1 (#00a84d is only 3.1:1) */
+  --accent-hover: #006e33;
+  --accent-ink: #007a39; /* green text on light surfaces */
   --on-accent: #ffffff;
-  --accent-soft: #fbe9df;
-  --accent-line: #ecb596;
+  --accent-soft: #e3f4ea;
+  --accent-line: #9fd6b4;
   --stripe: #13181c0a;
   --input-bg: #ffffff;
   --error: #b42318;
@@ -41,12 +42,13 @@
   --track: #38424c;
   --text: #edf0f2;
   --muted: #97a1aa;
-  --accent: #ff7a33;
-  --accent-hover: #ff9152;
-  --accent-ink: #ff9a63;
-  --on-accent: #1a0d05;
-  --accent-soft: #2b1c14;
-  --accent-line: #6b3a1f;
+  --line-color: #00a84d;
+  --accent: #00a84d;
+  --accent-hover: #19b85f;
+  --accent-ink: #3fcf7f;
+  --on-accent: #04120a;
+  --accent-soft: #12261a;
+  --accent-line: #1f5a37;
   --stripe: #ffffff08;
   --input-bg: #0e1216;
   --error: #ffae9f;
@@ -235,7 +237,7 @@ fieldset {
   flex: none;
   width: 36px;
   height: 36px;
-  border: 5px solid var(--accent);
+  border: 5px solid var(--line-color);
   border-radius: 50%;
 }
 .roundel::after {
@@ -280,7 +282,7 @@ fieldset {
 }
 .route-fill {
   height: calc(var(--station) * var(--station-step));
-  background: var(--accent);
+  background: var(--line-color);
   transition: height var(--train-speed) var(--ease-line);
 }
 .route-train {
@@ -291,10 +293,10 @@ fieldset {
   width: 18px;
   height: 34px;
   border-radius: 9px;
-  background: var(--accent);
+  background: var(--line-color);
   box-shadow:
     0 0 0 3px var(--surface),
-    0 4px 10px #c4470a59;
+    0 4px 10px #00a84d59;
   transform: translateY(
     calc(var(--station) * var(--station-step) + (var(--station-step) - 34px) / 2)
   );
@@ -347,7 +349,7 @@ fieldset {
 }
 .station.passed .station-dot,
 .station.selected .station-dot {
-  border-color: var(--accent);
+  border-color: var(--line-color);
 }
 .station.selected .station-dot {
   transform: scale(1.2);
@@ -965,9 +967,9 @@ main {
   font-size: 9px;
   letter-spacing: 0.02em;
   display: inline-flex;
-  color: #ffb38a;
-  border: 1px solid #ff9a6366;
-  background: #14100c99;
+  color: #8fe6b3;
+  border: 1px solid #3fcf7f66;
+  background: #07140c99;
   border-radius: 3px;
   padding: 3px 9px;
   line-height: 1.4;
@@ -1027,7 +1029,7 @@ main {
 }
 .icon-button:hover:not(:disabled) {
   background: #ffffff14;
-  color: #ff9a63;
+  color: #3fcf7f;
 }
 .video-controls .icon-button {
   color: #eef1f3;
@@ -1040,20 +1042,20 @@ main {
   height: 3px;
   border-radius: 2px;
   cursor: pointer;
-  background: linear-gradient(to right, #ff7a33 var(--progress, 0%), #ffffff4d var(--progress, 0%));
-  accent-color: #ff7a33;
+  background: linear-gradient(to right, #00a84d var(--progress, 0%), #ffffff4d var(--progress, 0%));
+  accent-color: #00a84d;
 }
 .progress-slider::-webkit-slider-thumb {
   appearance: none;
   width: 9px;
   height: 9px;
-  background: #ff7a33;
+  background: #00a84d;
   border-radius: 50%;
 }
 .progress-slider::-moz-range-thumb {
   width: 9px;
   height: 9px;
-  background: #ff7a33;
+  background: #00a84d;
   border: 0;
   border-radius: 50%;
 }
@@ -1089,7 +1091,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ff9a63;
+  color: #3fcf7f;
   z-index: 2;
 }
 .feed-rail {
@@ -1974,7 +1976,7 @@ main {
     width: 34px;
     height: 16px;
     border-radius: 8px;
-    background: var(--accent);
+    background: var(--line-color);
     box-shadow: 0 0 0 3px var(--surface);
   }
   .mobile-nav.off-route .mobile-train {
@@ -2005,7 +2007,7 @@ main {
     font-weight: 800;
   }
   .mobile-nav a[aria-current='page'] .station-dot {
-    border-color: var(--accent);
+    border-color: var(--line-color);
   }
   main {
     padding-bottom: calc(66px + env(safe-area-inset-bottom));
@@ -2660,7 +2662,7 @@ main {
 }
 .line-fill {
   width: calc(var(--line-at, 0px) - var(--line-start, 0px));
-  background: var(--accent);
+  background: var(--line-color);
 }
 .line-tabs[data-ready] .line-fill {
   transition: width var(--train-speed) var(--ease-line);
@@ -2681,7 +2683,7 @@ main {
   width: 40px;
   height: 16px;
   border-radius: 8px;
-  background: var(--accent);
+  background: var(--line-color);
   box-shadow: 0 0 0 3px var(--bg);
   transform: translateX(calc(var(--line-at, -200px) - 20px));
 }
@@ -2737,7 +2739,7 @@ main {
   transition: border-color 0.3s;
 }
 .line-tabs button.passed .line-dot {
-  border-color: var(--accent);
+  border-color: var(--line-color);
 }
 /* The train itself marks the selected stop. */
 .line-tabs button.active .line-dot {
@@ -2755,7 +2757,7 @@ main {
   inset: 0 0 auto;
   height: calc(var(--progress, 0) * 100%);
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--line-color);
   transition: height var(--train-speed) var(--ease-line);
 }
 .rail-train {
@@ -2766,7 +2768,7 @@ main {
   height: 26px;
   margin-left: -7px;
   border-radius: 7px;
-  background: var(--accent);
+  background: var(--line-color);
   box-shadow: 0 0 0 3px var(--bg);
   transition: top var(--train-speed) var(--ease-line);
 }
